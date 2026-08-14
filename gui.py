@@ -1389,7 +1389,7 @@ class ShorGUI:
             return
         top = info["top_values"]
         n_count = info["n_count"]
-        Q = 2**n_count
+        Q = 1<<n_count
 
         w = max(canvas.winfo_width(), 100)
         h = max(canvas.winfo_height(), 100)
@@ -1484,7 +1484,7 @@ class ShorGUI:
         n_count = info.get("n_count")
         if not top or n_count is None:
             return
-        Q = 2**n_count
+        Q = 1<<n_count
         self.convergents_text.configure(state="normal")
         self.convergents_text.delete("1.0", "end")
         for k, _ in top[:5]:

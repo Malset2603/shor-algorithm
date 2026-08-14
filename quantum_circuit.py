@@ -45,7 +45,7 @@ class ModularExponentiationGate(cirq.Gate):
 
     def _unitary_(self) -> np.ndarray:
         """Build the permutation unitary for multiplication by `power` mod N."""
-        dim = 2**self._target_size
+        dim = 1 << self._target_size
         U = np.zeros((dim, dim), dtype=complex)
         for y in range(dim):
             if y < self._modulus:
@@ -77,7 +77,7 @@ def build_inverse_qft(qubits: list[cirq.Qid]) -> list[cirq.Operation]:
     for i in range(n):
         # Controlled phase rotations from previous qubits
         for j in range(i):
-            exponent = -1.0 / (2 ** (i - j))
+            exponent = -1.0 / (1 << (i - j))
             ops.append(cirq.CZPowGate(exponent=exponent)(qubits[j], qubits[i]))
         # Hadamard
         ops.append(cirq.H(qubits[i]))
@@ -116,23 +116,23 @@ def build_shor_circuit(N: int, a: int) -> tuple[cirq.Circuit, list[cirq.Qid], in
 
     circuit = cirq.Circuit()
 
-    # --- Step 1: Initialise target register to |1⟩ -----------------------
+    # Step 1: Initialise target register to |1⟩
     circuit.append(cirq.X(target_qubits[0]))
 
-    # --- Step 2: Hadamard on all control qubits --------------------------
+    # Step 2: Hadamard on all control qubits
     circuit.append(cirq.H.on_each(*control_qubits))
 
-    # --- Step 3: Controlled modular exponentiation -----------------------
+    # Step 3: Controlled modular exponentiation
     # Control qubit j applies: U^(2^j) = multiplication by a^(2^j) mod N
     for j, ctrl in enumerate(control_qubits):
-        power = modular_exponentiation(a, 2**j, N)
+        power = modular_exponentiation(a, 1<<j, N)
         gate = ModularExponentiationGate(a, power, N, n_target)
         circuit.append(gate.on(*target_qubits).controlled_by(ctrl))
 
-    # --- Step 4: Inverse QFT on control register -------------------------
+    # Step 4: Inverse QFT on control register
     circuit.append(build_inverse_qft(list(control_qubits)))
 
-    # --- Step 5: Measure control register --------------------------------
+    # Step 5: Measure control register
     circuit.append(cirq.measure(*control_qubits, key="phase"))
 
     return circuit, list(control_qubits), n_count

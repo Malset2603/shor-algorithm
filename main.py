@@ -26,13 +26,6 @@ USAGE:
 import sys
 from shor_algorithm import fully_factor
 
-BANNER = r"""
-    ╔══════════════════════════════════════════════════════════╗
-    ║   Quantum Integer Factorization — Shor's Algorithm       ║
-    ║   Implementation with Google Cirq                        ║
-    ╚══════════════════════════════════════════════════════════╝
-"""
-
 
 def factor_one(N: int) -> list[int]:
     """Factor a single integer and pretty-print the result."""
@@ -59,9 +52,8 @@ def factor_one(N: int) -> list[int]:
 
 def interactive_loop() -> None:
     """Prompt the user for integers and factor them one by one."""
-    print(BANNER)
     print("  Enter a positive integer to factor (or 'quit' to exit).")
-    print("  Suggested test cases: 15, 21, 55, 105, 231\n")
+    print("  Example: 15, 21, 55, 105, 231\n")
 
     while True:
         try:
@@ -92,7 +84,6 @@ def interactive_loop() -> None:
 
 def batch_mode(numbers: list[int]) -> None:
     """Factor every integer in `numbers` and print a summary."""
-    print(BANNER)
     results: dict[int, list[int]] = {}
     for N in numbers:
         results[N] = factor_one(N)
