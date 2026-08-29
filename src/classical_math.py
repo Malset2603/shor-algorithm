@@ -1,5 +1,4 @@
-"""
-Classical mathematical utilities for Shor's Algorithm.
+"""Classical mathematical utilities for Shor's Algorithm.
 
 This module provides classical mathematical functions needed for:
     - Input validation (primality, perfect powers)
@@ -65,27 +64,21 @@ def modular_exponentiation(base: int, exponent: int, modulus: int) -> int:
     return result
 
 
-def classical_order(a: int, N: int) -> int | None:
-    """
-    Find the multiplicative order r of a mod N classically.
-    i.e., the smallest r > 0 such that a^r ≡ 1 (mod N).
-    Used as a fallback / verification tool.
-    """
-    if gcd(a, N) != 1:
-        return None
-    r = 1
-    current = a % N
-    while current != 1:
-        current = (current * a) % N
-        r += 1
-        if r > N:
-            return None
-    return r
+def factorization_product_details(
+    factors: list[int] | tuple[int, ...],
+    N: int,
+) -> tuple[bool, int]:
+    """Return whether a factor list multiplies to N and the computed product."""
+    if not factors:
+        return False, 0
+    product = 1
+    for factor in factors:
+        product *= factor
+    return product == N, product
 
 
 def continued_fraction_convergents(num: int, den: int) -> list[Fraction]:
-    """
-    Compute all convergents of the continued-fraction expansion of num/den.
+    """Compute all convergents of the continued-fraction expansion of num/den.
 
     Returns:
         List of Fraction objects, each a successive convergent p_i/q_i.

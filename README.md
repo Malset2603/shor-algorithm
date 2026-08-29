@@ -52,7 +52,7 @@ python main.py 15 21 55
 ## File Structure
 - `main.py`: Main entry point for both CLI and GUI modes.
 - `gui.py`: The Tkinter-based graphical user interface and visualization logic.
-- `shor_algorithm.py`: The core algorithm logic orchestrating both classical and quantum steps.
-- `quantum_circuit.py`: Handles the creation, simulation, and measurement of Cirq circuits.
-- `classical_math.py`: Classical math utility functions (Euclidean GCD, prime checks, modular exponentiation, etc.).
-- `post_processing.py`: Analyzes quantum measurement results using continued fractions to deduce the correct period.
+- `src/shor_algorithm.py`: The core algorithm logic orchestrating both classical and quantum steps.
+- `src/quantum_circuit.py`: Handles the creation, simulation, and measurement of Cirq circuits.
+- `src/classical_math.py`: Classical math utility functions (Euclidean GCD, prime checks, modular exponentiation, etc.).
+- `src/post_processing.py`: Analyzes quantum measurement results using continued fractions to deduce the correct period.

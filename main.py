@@ -1,6 +1,7 @@
-"""
-Shor's Algorithm for Quantum Integer Factorization
-Using Cirq for quantum circuit implementation
+"""Shor's Algorithm for Quantum Integer Factorization Using Cirq for quantum circuit
+implementation.
+
+# flake8: noqa
 
 Course: Quantum Computing 2026
 
@@ -24,6 +25,13 @@ USAGE:
 """
 
 import sys
+
+try:
+    from gui import launch_gui
+except ImportError:
+    launch_gui = None  # type: ignore[assignment]
+
+from src.classical_math import factorization_product_details
 from src.shor_algorithm import fully_factor
 
 
@@ -31,15 +39,12 @@ def factor_one(N: int) -> list[int]:
     """Factor a single integer and pretty-print the result."""
     print(f"\n{'#' * 60}")
     print(f"#  FACTORING  N = {N}")
-    print(f"{'#' * 60}")
+    print("#" * 60)
 
     factors = fully_factor(N)
 
     if factors:
-        product = 1
-        for f in factors:
-            product *= f
-        ok = product == N
+        ok, product = factorization_product_details(factors, N)
         symbol = "✓" if ok else "✗"
         factor_str = " × ".join(str(f) for f in factors)
         print(f"\n  {symbol}  Result:  {N} = {factor_str}")
@@ -75,7 +80,7 @@ def interactive_loop() -> None:
             continue
 
         if N < 2:
-            print(f"  N must be ≥ 2.")
+            print("  N must be ≥ 2.")
             continue
 
         factor_one(N)
@@ -89,17 +94,14 @@ def batch_mode(numbers: list[int]) -> None:
         results[N] = factor_one(N)
 
     # ── Summary ──────────────────────────────────────────────
-    print(f"\n\n{'═' * 60}")
-    print(f"  SUMMARY OF ALL FACTORIZATIONS")
-    print(f"{'═' * 60}")
+    print("\n\n" + "═" * 60)
+    print("  SUMMARY OF ALL FACTORIZATIONS")
+    print("═" * 60)
     ok_count = 0
     for N in numbers:
         factors = results.get(N) or []
         if factors:
-            product = 1
-            for f in factors:
-                product *= f
-            success = product == N
+            success, _ = factorization_product_details(factors, N)
             if success:
                 ok_count += 1
             symbol = "✓" if success else "✗"
@@ -113,14 +115,13 @@ def batch_mode(numbers: list[int]) -> None:
 
 
 def main() -> None:
+    """Run the CLI or GUI entrypoint based on the command-line arguments."""
     args = sys.argv[1:]
 
     # --gui flag → launch Tkinter
     if args and args[0] in ("--gui", "-g", "gui"):
-        try:
-            from gui import launch_gui
-        except ImportError as e:
-            print(f"  Failed to import GUI module: {e}")
+        if launch_gui is None:
+            print("  Failed to import GUI module.")
             sys.exit(1)
         launch_gui()
         return

@@ -1,9 +1,10 @@
-"""
-Tkinter GUI for Shor's Algorithm — properly structured UI.
+"""Tkinter GUI for Shor's Algorithm — properly structured UI.
 
 Rather than dumping the algorithm's terminal output into a textbox, this UI
 consumes the structured-event stream from shor_algorithm.shor_factor and
 renders each piece of information in a dedicated widget:
+
+# flake8: noqa
 
     Header           : title / subtitle (purple banner)
     Input row        : N entry, max attempts, shots, Factor button
@@ -29,15 +30,21 @@ Threading model:
 
 from __future__ import annotations
 
+import logging
 import queue
 import sys
 import threading
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
-from typing import Any, Optional
+from tkinter import filedialog, messagebox, ttk
+from typing import Any
 
-from src.classical_math import continued_fraction_convergents
+from src.classical_math import (
+    continued_fraction_convergents,
+    factorization_product_details,
+)
 from src.shor_algorithm import fully_factor
+
+logger = logging.getLogger(__name__)
 
 # ───────────────────────────────────────────────────────────────────────────
 #  Colour palette (modern futuristic theme with blue, purple, green)
@@ -105,12 +112,14 @@ class QueueWriter:
         self._q = q
 
     def write(self, s: str) -> int:
+        """Push text chunks into the queue for the GUI log tab."""
         if s:
             self._q.put(s)
         return len(s)
 
     def flush(self) -> None:
-        pass
+        """No-op flush for compatibility with sys.stdout redirection."""
+        return None
 
 
 # ───────────────────────────────────────────────────────────────────────────
@@ -119,6 +128,8 @@ class QueueWriter:
 
 
 class ShorGUI:
+    """Tkinter interface for observing and driving the Shor factorization flow."""
+
     POLL_INTERVAL_MS = 60
 
     def __init__(self, root: tk.Tk) -> None:
@@ -131,7 +142,7 @@ class ShorGUI:
         # ── State ───────────────────────────────────────────────────────
         self._event_queue: queue.Queue[tuple[str, dict[str, Any]]] = queue.Queue()
         self._log_queue: queue.Queue[str] = queue.Queue()
-        self._worker: Optional[threading.Thread] = None
+        self._worker: threading.Thread | None = None
         self._attempts: list[dict[str, Any]] = []  # accumulated attempt info
         self._current_N: int = 0
         self._original_N: int = 0  # Store original N to check final result
@@ -159,10 +170,15 @@ class ShorGUI:
 
         style.configure("TFrame", background=COLORS["bg"])
         style.configure(
-            "TLabel", background=COLORS["bg"], foreground=COLORS["text_primary"]
+            "TLabel",
+            background=COLORS["bg"],
+            foreground=COLORS["text_primary"],
         )
         style.configure(
-            "Card.TFrame", background=COLORS["card_bg"], relief="flat", borderwidth=0
+            "Card.TFrame",
+            background=COLORS["card_bg"],
+            relief="flat",
+            borderwidth=0,
         )
         style.configure(
             "Card.TLabel",
@@ -564,10 +580,14 @@ class ShorGUI:
         self.tree.column("result", width=320, anchor="w")
 
         self.tree.tag_configure(
-            "success", background=COLORS["success_bg"], foreground=COLORS["success_fg"]
+            "success",
+            background=COLORS["success_bg"],
+            foreground=COLORS["success_fg"],
         )
         self.tree.tag_configure(
-            "failure", background=COLORS["failure_bg"], foreground=COLORS["failure_fg"]
+            "failure",
+            background=COLORS["failure_bg"],
+            foreground=COLORS["failure_fg"],
         )
         self.tree.tag_configure(
             "info", background=COLORS["info_bg"], foreground=COLORS["info_fg"]
@@ -627,7 +647,10 @@ class ShorGUI:
         ).pack(side="left")
         self.circuit_attempt_var = tk.StringVar()
         self.circuit_combo = ttk.Combobox(
-            topbar, textvariable=self.circuit_attempt_var, state="readonly", width=30
+            topbar,
+            textvariable=self.circuit_attempt_var,
+            state="readonly",
+            width=30,
         )
         self.circuit_combo.pack(side="left", padx=4)
         self.circuit_combo.bind("<<ComboboxSelected>>", self._on_circuit_selected)
@@ -742,7 +765,10 @@ class ShorGUI:
         ).pack(side="left")
         self.meas_attempt_var = tk.StringVar()
         self.meas_combo = ttk.Combobox(
-            topbar, textvariable=self.meas_attempt_var, state="readonly", width=30
+            topbar,
+            textvariable=self.meas_attempt_var,
+            state="readonly",
+            width=30,
         )
         self.meas_combo.pack(side="left", padx=4)
         self.meas_combo.bind("<<ComboboxSelected>>", self._on_measurement_selected)
@@ -830,7 +856,7 @@ class ShorGUI:
         self.convergents_text.pack(fill="both", expand=True, pady=(0, 0))
 
         # Internal state for redrawing on resize
-        self._current_meas: Optional[dict[str, Any]] = None
+        self._current_meas: dict[str, Any] | None = None
 
     def _build_log_tab(self) -> None:
         tab = ttk.Frame(self.notebook, padding=12)
@@ -914,6 +940,7 @@ class ShorGUI:
                 chunk = self._log_queue.get_nowait()
                 self._append_log(chunk)
         except queue.Empty:
+            # No more log entries, continue polling the event queue.
             pass
         # Event queue
         try:
@@ -921,6 +948,7 @@ class ShorGUI:
                 event, data = self._event_queue.get_nowait()
                 self._handle_event(event, data)
         except queue.Empty:
+            # No more events pending for this polling cycle.
             pass
         self.root.after(self.POLL_INTERVAL_MS, self._poll_queues)
 
@@ -1058,7 +1086,13 @@ class ShorGUI:
         iid = info["iid"]
         self.tree.item(
             iid,
-            values=(info["a"], info["gcd"], "classical", "—", f"✓ {p} × {q} (via gcd)"),
+            values=(
+                info["a"],
+                info["gcd"],
+                "classical",
+                "—",
+                f"✓ {p} × {q} (via gcd)",
+            ),
             tags=("success",),
         )
         self._refresh_summary()
@@ -1074,7 +1108,14 @@ class ShorGUI:
         info["path"] = "quantum"
         iid = info["iid"]
         self.tree.item(
-            iid, values=(info["a"], info["gcd"], "quantum", "—", "running circuit…")
+            iid,
+            values=(
+                info["a"],
+                info["gcd"],
+                "quantum",
+                "—",
+                "running circuit…",
+            ),
         )
         self.status_var.set(
             f"Attempt {info['attempt']}: built circuit with "
@@ -1101,7 +1142,7 @@ class ShorGUI:
         if not self._attempts:
             return
         info = self._attempts[-1]
-        info["trials"].append(dict(data))
+        info["trials"].append(data.copy())
         if data.get("outcome") == "success":
             r = data["r"]
             p = data["p"]
@@ -1112,7 +1153,13 @@ class ShorGUI:
             iid = info["iid"]
             self.tree.item(
                 iid,
-                values=(info["a"], info["gcd"], "quantum", str(r), f"✓ {p} × {q}"),
+                values=(
+                    info["a"],
+                    info["gcd"],
+                    "quantum",
+                    str(r),
+                    f"✓ {p} × {q}",
+                ),
                 tags=("success",),
             )
             self._refresh_summary()
@@ -1181,7 +1228,6 @@ class ShorGUI:
 
         # Reset state for next factorization
         self._original_N = 0
-        self._in_recursive_step = False
 
     # =================================================================
     #  Properties / summary helpers
@@ -1389,7 +1435,7 @@ class ShorGUI:
             return
         top = info["top_values"]
         n_count = info["n_count"]
-        Q = 1<<n_count
+        Q = 1 << n_count
 
         w = max(canvas.winfo_width(), 100)
         h = max(canvas.winfo_height(), 100)
@@ -1475,7 +1521,7 @@ class ShorGUI:
             "end", f"Valid (a^r ≡ 1 mod N):\n  {valid or '—'}\n\n"
         )
         shown = rejected[:10]
-        more = "" if len(rejected) <= 10 else f"  (+{len(rejected) - 10} more)"
+        more = "" if len(rejected) <= 10 else (f"  (+{len(rejected) - 10} more)")
         self.candidates_text.insert("end", f"Rejected:\n  {shown or '—'}{more}\n")
         self.candidates_text.configure(state="disabled")
 
@@ -1484,12 +1530,12 @@ class ShorGUI:
         n_count = info.get("n_count")
         if not top or n_count is None:
             return
-        Q = 1<<n_count
+        Q = 1 << n_count
         self.convergents_text.configure(state="normal")
         self.convergents_text.delete("1.0", "end")
         for k, _ in top[:5]:
             if k == 0:
-                self.convergents_text.insert("end", f"k = 0  →  (skip)\n")
+                self.convergents_text.insert("end", "k = 0  →  (skip)\n")
                 continue
             convs = continued_fraction_convergents(k, Q)
             shown = "  ".join(f"{c.numerator}/{c.denominator}" for c in convs[-5:])
@@ -1520,11 +1566,14 @@ class ShorGUI:
             return
 
         lines: list[str] = []
-        lines.append(
-            f"Factoring N={info.get('N', '?')}     Attempt #{info['attempt']}     a = {info['a']}     "
-            f"gcd(a, N) = {info['gcd']}"
+        lines.extend(
+            (
+                "Factoring "
+                f"N={info.get('N', '?')}     Attempt #{info['attempt']}     "
+                f"a = {info['a']}     gcd(a, N) = {info['gcd']}",
+                f"Path: {info['path']}",
+            )
         )
-        lines.append(f"Path: {info['path']}")
         if info["circuit_str"]:
             lines.append(
                 f"Qubits: {info['n_count']} control + "
@@ -1549,8 +1598,7 @@ class ShorGUI:
                     )
                 elif oc == "success":
                     lines.append(
-                        f"  r = {r}: ✓  x = {t['x']},  "
-                        f"factors = {t['p']} × {t['q']}"
+                        f"  r = {r}: ✓  x = {t['x']},  factors = {t['p']} × {t['q']}"
                     )
         lines.append(f"Outcome: {info['outcome']}    Result: {info['result']}")
 
@@ -1563,13 +1611,15 @@ class ShorGUI:
     #  Result display (via status banner)
     # =================================================================
 
-    def _show_result(self, N: int, factors: list[int] | None, partial: bool) -> None:
+    def _show_result(
+        self,
+        N: int,
+        factors: list[int] | None,
+        partial: bool,  # pylint: disable=unused-argument
+    ) -> None:
         """Update the status banner to display the final factorisation result."""
         if factors:
-            product = 1
-            for f in factors:
-                product *= f
-            ok = product == N
+            ok, product = factorization_product_details(factors, N)
             factor_str = " × ".join(str(f) for f in factors)
             if ok:
                 self.status_var.set(f"✓  {N}  =  {factor_str}")
@@ -1686,26 +1736,20 @@ class ShorGUI:
                 on_event=self._post_event,
             )
             # Send final fully_factored event with all prime factors
-            if factors and len(factors) > 0:
-                # Use first factor as p and product of rest as q
-                p = factors[0]
-                q_product = 1
-                for f in factors[1:]:
-                    q_product *= f
-                if q_product > 0 and p * q_product == N:
-                    self._post_event(
-                        "fully_factored", {"success": True, "N": N, "factors": factors}
-                    )
-                else:
-                    self._post_event(
-                        "fully_factored",
-                        {"success": False, "N": N, "factors": factors},
-                    )
+            if factors:
+                success, _ = factorization_product_details(factors, N)
+                self._post_event(
+                    "fully_factored",
+                    {"success": success, "N": N, "factors": factors},
+                )
             else:
                 self._post_event(
                     "fully_factored", {"success": False, "N": N, "factors": []}
                 )
-        except Exception as exc:
+        except Exception as exc:  # pylint: disable=broad-exception-caught
+            # Worker errors are surfaced to the user via the GUI and should
+            # not terminate the thread.
+            logger.exception("Unexpected error in factorization worker")
             err = repr(exc)
             self.root.after(0, self._on_worker_error, err)
         finally:
@@ -1772,6 +1816,7 @@ class ShorGUI:
 
 
 def launch_gui() -> None:
+    """Create the root window and start the Tkinter event loop."""
     root = tk.Tk()
     ShorGUI(root)
     root.mainloop()

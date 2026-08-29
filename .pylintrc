@@ -1,0 +1,20 @@
+[MASTER]
+ignore=CVS
+
+[MESSAGES CONTROL]
+disable=
+    invalid-name,
+    too-many-locals,
+    too-many-branches,
+    too-many-return-statements,
+    too-many-statements,
+    too-many-arguments,
+    too-many-positional-arguments,
+    too-many-lines,
+    too-many-instance-attributes,
+    attribute-defined-outside-init,
+    too-few-public-methods,
+    no-else-return
+
+[VARIABLES]
+good-names=i,j,k,n,p,q,u,r,a,b,x,y,z,N,Q,U

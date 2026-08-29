@@ -2,23 +2,27 @@
 Classical post-processing for quantum measurement results.
 
 This module is data-only: functions return structured dictionaries describing
-what happened. Printing / event emission is done by the caller (shor_algorithm).
+what happened. Printing / event emission is done by the caller
+(shor_algorithm).
 
 Strategy:
-    1. Each measured value k corresponds to an estimated phase k/2^n_count ≈ s/r.
-    2. We expand k/2^n_count as a continued fraction and inspect every convergent.
-       The denominator of any convergent is a candidate for the period r.
+    1. Each measured value k corresponds to an estimated phase
+       k / 2^n_count ≈ s / r.
+    2. We expand k / 2^n_count as a continued fraction and inspect every
+       convergent. The denominator of any convergent is a candidate for the
+       period r.
     3. We verify each candidate by checking a^r ≡ 1 (mod N).
     4. For each verified r, we apply the standard factor-extraction trick:
-           x = a^(r/2) mod N,  factors = gcd(x ± 1, N)
+           x = a^(r/2) mod N, factors = gcd(x ± 1, N)
 """
 
 from collections import Counter
-from typing import TypedDict, Literal
+from typing import Literal, TypedDict
+
 from src.classical_math import (
-    modular_exponentiation,
-    gcd,
     continued_fraction_convergents,
+    gcd,
+    modular_exponentiation,
 )
 
 
@@ -35,25 +39,26 @@ class PeriodTrial(TypedDict, total=False):
 
     r: int
     outcome: Literal["odd", "trivial_minus_one", "trivial_gcd", "success"]
-    x: int  # a^(r/2) mod N        (absent when outcome == 'odd')
-    gcd_minus: int  # gcd(x-1, N)          (absent on 'odd' / 'trivial_minus_one')
-    gcd_plus: int  # gcd(x+1, N)          (absent on 'odd' / 'trivial_minus_one')
-    p: int  # one factor            (only on success)
-    q: int  # the other factor      (only on success)
+    x: int  # a^(r/2) mod N  (absent when outcome == 'odd')
+    gcd_minus: int  # gcd(x-1, N)  (absent on odd / trivial_minus_one)
+    gcd_plus: int  # gcd(x+1, N)  (absent on odd / trivial_minus_one)
+    p: int  # one factor  (only on success)
+    q: int  # the other factor  (only on success)
 
 
 def extract_period_from_measurements(
     measured_values: list[int], n_count: int, N: int, a: int
 ) -> MeasurementAnalysis:
     """
-    Run the continued-fractions analysis on a batch of QPE measurements
-    and return all candidate periods together with verification status.
+    Run the continued-fractions analysis on a batch of QPE measurements and
+    return all candidate periods together with verification status.
 
     Args:
         measured_values: list of measured integers from QPE
-        n_count:         number of control qubits (precision; 2^n_count = denominator)
-        N:               integer being factored
-        a:               base used in modular exponentiation
+        n_count: number of control qubits
+                 (precision; 2^n_count = denominator)
+        N: integer being factored
+        a: base used in modular exponentiation
 
     Returns:
         MeasurementAnalysis with the most-common measured values and the lists
@@ -61,8 +66,7 @@ def extract_period_from_measurements(
     """
     Q = 1 << n_count
 
-    value_counts = Counter(measured_values)
-    top_values = value_counts.most_common(8)
+    top_values = Counter(measured_values).most_common(8)
 
     # Collect candidates from the convergents of every top measured phase.
     candidates: set[int] = set()
@@ -98,8 +102,7 @@ def extract_period_from_measurements(
 
 
 def try_factor(N: int, a: int, r: int) -> PeriodTrial:
-    """
-    Given period r, attempt to extract non-trivial factors of N.
+    """Given period r, attempt to extract non-trivial factors of N.
 
     Returns:
         PeriodTrial dict describing the outcome:
