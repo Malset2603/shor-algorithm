@@ -24,7 +24,7 @@ USAGE:
 """
 
 import sys
-from shor_algorithm import fully_factor
+from src.shor_algorithm import fully_factor
 
 
 def factor_one(N: int) -> list[int]:

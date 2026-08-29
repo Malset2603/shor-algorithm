@@ -15,7 +15,7 @@ Strategy:
 
 from collections import Counter
 from typing import TypedDict, Literal
-from classical_math import (
+from src.classical_math import (
     modular_exponentiation,
     gcd,
     continued_fraction_convergents,

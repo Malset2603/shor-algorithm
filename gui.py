@@ -36,8 +36,8 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from typing import Any, Optional
 
-from classical_math import continued_fraction_convergents
-from shor_algorithm import fully_factor
+from src.classical_math import continued_fraction_convergents
+from src.shor_algorithm import fully_factor
 
 # ───────────────────────────────────────────────────────────────────────────
 #  Colour palette (modern futuristic theme with blue, purple, green)

@@ -18,7 +18,7 @@ NOTE on scalability:
 
 import cirq
 import numpy as np
-from classical_math import modular_exponentiation
+from src.classical_math import modular_exponentiation
 
 
 class ModularExponentiationGate(cirq.Gate):

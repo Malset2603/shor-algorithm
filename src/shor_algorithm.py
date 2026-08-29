@@ -16,9 +16,9 @@ Event emission for UI integration:
 
 import random
 from typing import cast, Callable, Any
-from classical_math import gcd, is_prime, is_perfect_power, modular_exponentiation
-from quantum_circuit import build_shor_circuit, run_circuit
-from post_processing import extract_period_from_measurements, try_factor
+from src.classical_math import gcd, is_prime, is_perfect_power, modular_exponentiation
+from src.quantum_circuit import build_shor_circuit, run_circuit
+from src.post_processing import extract_period_from_measurements, try_factor
 
 # Type alias for the event callback.
 EventHandler = Callable[[str, dict[str, Any]], None]
